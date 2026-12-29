@@ -1,0 +1,130 @@
+name: macOS ARM Build & E2E
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Build variant (release or debug)
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - debug
+      runner:
+        description: macOS Apple Silicon runner image
+        required: false
+        default: macos-15
+        type: choice
+        options:
+          - macos-15
+          - macos-26
+  push:
+    tags:
+      - "v*"
+      - "macos-ci-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NSH_VERSION: "v0.11.1"
+
+jobs:
+  # Run fast TSX typecheck, headless UI tests, and cross-platform Rust unit tests on 1x ubuntu-latest first
+  # so failures stop before booting a 10x macOS runner.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache NSH CLI
+        uses: actions/cache@v4
+        with:
+          path: ~/.nsh
+          key: nsh-linux-x64-${{ env.NSH_VERSION }}
+
+      - name: Install NSH CLI
+        run: |
+          if [[ ! -f "$HOME/.nsh/bin/nsh" ]]; then
+            NSH_VERSION="${NSH_VERSION}" NSH_INSTALL_DIR="$HOME/.nsh" \
+              curl -fsSL "https://github.com/longbridge/nsh/releases/download/${NSH_VERSION}/install.sh" | \
+              NSH_VERSION="${NSH_VERSION}" NSH_INSTALL_DIR="$HOME/.nsh" sh
+          fi
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+          "$HOME/.nsh/bin/nsh" --version
+
+      - name: Typecheck & run TSX unit tests
+        run: |
+          nsh check
+          nsh test
+
+      - name: Run Rust host unit tests
+        run: cargo test --manifest-path macos/Cargo.toml
+
+  build-and-test:
+    needs: check
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust (aarch64-apple-darwin)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: macos
+          cache-on-failure: true
+
+      - name: Cache NSH CLI
+        uses: actions/cache@v4
+        with:
+          path: ~/.nsh
+          key: nsh-macos-arm64-${{ env.NSH_VERSION }}
+
+      - name: Install NSH CLI
+        run: |
+          if [[ ! -f "$HOME/.nsh/bin/nsh" ]]; then
+            NSH_VERSION="${NSH_VERSION}" NSH_INSTALL_DIR="$HOME/.nsh" \
+              curl -fsSL "https://github.com/longbridge/nsh/releases/download/${NSH_VERSION}/install.sh" | \
+              NSH_VERSION="${NSH_VERSION}" NSH_INSTALL_DIR="$HOME/.nsh" sh
+          fi
+          echo "$HOME/.nsh/bin" >> "$GITHUB_PATH"
+          "$HOME/.nsh/bin/nsh" --version
+
+      - name: Build macOS ARM64 app (.app, .zip, .dmg)
+        id: build
+        run: |
+          variant="${{ inputs.variant || 'release' }}"
+          ./scripts/build-macos.sh "--${variant}" --arch arm64 --allow-dirty
+          echo "out_dir=macos/build/outputs/${variant}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Rust macOS host tests
+        run: |
+          MACOSX_DEPLOYMENT_TARGET=14.0 \
+            cargo test --manifest-path macos/Cargo.toml --release --target aarch64-apple-darwin
+
+      - name: Run macOS E2E smoke test
+        run: |
+          ./scripts/e2e-macos.sh --app "${{ steps.build.outputs.out_dir }}/Flick.app"
+
+      - name: Upload macOS ARM64 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: flick-macos-arm64-${{ inputs.variant || 'release' }}
+          path: |
+            ${{ steps.build.outputs.out_dir }}/*.dmg
+            ${{ steps.build.outputs.out_dir }}/*.zip
+            ${{ steps.build.outputs.out_dir }}/*.sha256
+          retention-days: 14

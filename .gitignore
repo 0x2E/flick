@@ -1,0 +1,9 @@
+.nsh/
+target/
+
+# macOS host build output (scripts/build-macos.sh, Cargo)
+macos/target/
+macos/build/
+
+# OS / editor noise
+.DS_Store

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Flick · macOS 预览</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml" />
+  <style>
+    :root {
+      --wallpaper: radial-gradient(120% 100% at 15% 15%, #dbeafe 0%, #ede9fe 38%, #f8fafc 72%, #e2e8f0 100%);
+      --menubar-bg: rgba(255, 255, 255, 0.56);
+      --menubar-fg: #1c1c1e;
+      --menubar-border: rgba(0, 0, 0, 0.08);
+      --pill-bg: rgba(255, 255, 255, 0.72);
+      --pill-fg: #1c1c1e;
+      --pill-muted: #52525b;
+      --pill-border: rgba(0, 0, 0, 0.1);
+      --frame-ring: rgba(0, 0, 0, 0.12);
+      --frame-shadow: 0 28px 72px rgba(15, 23, 42, 0.2), 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+    :root[data-stage="dark"] {
+      --wallpaper: radial-gradient(120% 100% at 18% 12%, #1e293b 0%, #111827 42%, #09090b 82%, #0f172a 100%);
+      --menubar-bg: rgba(24, 24, 28, 0.62);
+      --menubar-fg: #f4f4f6;
+      --menubar-border: rgba(255, 255, 255, 0.1);
+      --pill-bg: rgba(28, 28, 32, 0.72);
+      --pill-fg: #f4f4f6;
+      --pill-muted: #a1a1aa;
+      --pill-border: rgba(255, 255, 255, 0.12);
+      --frame-ring: rgba(255, 255, 255, 0.14);
+      --frame-shadow: 0 32px 84px rgba(0, 0, 0, 0.62), 0 10px 24px rgba(0, 0, 0, 0.42);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-stage="light"]) {
+        --wallpaper: radial-gradient(120% 100% at 18% 12%, #1e293b 0%, #111827 42%, #09090b 82%, #0f172a 100%);
+        --menubar-bg: rgba(24, 24, 28, 0.62);
+        --menubar-fg: #f4f4f6;
+        --menubar-border: rgba(255, 255, 255, 0.1);
+        --pill-bg: rgba(28, 28, 32, 0.72);
+        --pill-fg: #f4f4f6;
+        --pill-muted: #a1a1aa;
+        --pill-border: rgba(255, 255, 255, 0.12);
+        --frame-ring: rgba(255, 255, 255, 0.14);
+        --frame-shadow: 0 32px 84px rgba(0, 0, 0, 0.62), 0 10px 24px rgba(0, 0, 0, 0.42);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      background: var(--wallpaper);
+      font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    .menubar {
+      height: 28px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--menubar-bg);
+      color: var(--menubar-fg);
+      border-bottom: 1px solid var(--menubar-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      font-size: 12.5px;
+      flex: none;
+    }
+    .menubar-group { display: flex; align-items: center; gap: 14px; }
+    .menubar-brand { font-weight: 600; letter-spacing: -0.01em; }
+    .menubar-dim { opacity: 0.7; }
+    .menubar-btn {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      padding: 2px 7px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .menubar-btn:hover { background: rgba(128, 128, 128, 0.18); }
+
+    .stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8vh 16px 24px;
+    }
+
+    .panel-wrap {
+      width: min(688px, 100%);
+      height: 484px;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--frame-shadow), 0 0 0 1px var(--frame-ring);
+      transition: transform 160ms cubic-bezier(0.2, 0.9, 0.2, 1), opacity 140ms ease;
+      transform-origin: center top;
+    }
+    .panel-wrap.hidden {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.975);
+      pointer-events: none;
+    }
+    .panel-wrap iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+    .helper {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--pill-muted);
+      border: 1px solid var(--pill-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      font-size: 12px;
+      max-width: calc(100vw - 24px);
+    }
+    .helper strong { color: var(--pill-fg); font-weight: 600; }
+    .helper code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--pill-fg);
+      background: rgba(128, 128, 128, 0.14);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    .helper a {
+      color: var(--pill-fg);
+      text-decoration: none;
+      opacity: 0.82;
+      border-left: 1px solid var(--pill-border);
+      padding-left: 10px;
+    }
+    .helper a:hover { opacity: 1; text-decoration: underline; }
+    .summon-hint {
+      position: absolute;
+      top: 28vh;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--pill-fg);
+      border: 1px solid var(--pill-border);
+      backdrop-filter: blur(16px);
+      cursor: pointer;
+      font-size: 13px;
+      display: none;
+    }
+    .summon-hint.visible { display: inline-flex; align-items: center; gap: 8px; }
+  </style>
+</head>
+<body>
+  <header class="menubar">
+    <div class="menubar-group">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="opacity:0.9">
+        <path d="M9.6 1.5L3.4 9.1h4.1L6.6 14.5l6.2-7.6H8.7l.9-5.4z"/>
+      </svg>
+      <span class="menubar-brand">Finder</span>
+      <span class="menubar-dim">File</span>
+      <span class="menubar-dim">Edit</span>
+      <span class="menubar-dim">View</span>
+    </div>
+    <div class="menubar-group">
+      <button type="button" class="menubar-btn" id="toggle-panel" title="Show / Hide Flick">
+        <span>⚡ Flick</span>
+      </button>
+      <button type="button" class="menubar-btn" id="toggle-stage" title="Toggle desktop wallpaper theme">
+        <span id="stage-label">Light</span>
+      </button>
+      <span id="clock">19:30</span>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="panel-wrap" id="panel-wrap">
+      <iframe id="app-frame" src="/app/" title="Flick" allow="clipboard-write"></iframe>
+    </div>
+    <button type="button" class="summon-hint" id="summon-btn">
+      <span>⚡ 点击或按 <strong>Alt+Space</strong> 唤出 Flick</span>
+    </button>
+  </main>
+
+  <footer class="helper">
+    <strong>首次打开自动进配置</strong>
+    <code>vsc</code>
+    <code>(199+49)*0.85</code>
+    <code>200 - 15%</code>
+    <code>f report</code>
+    <a href="/app/" target="_blank" rel="noopener">纯应用视图</a>
+  </footer>
+
+  <script>
+    const wrap = document.getElementById("panel-wrap");
+    const frame = document.getElementById("app-frame");
+    const summonBtn = document.getElementById("summon-btn");
+    const toggleBtn = document.getElementById("toggle-panel");
+    const stageBtn = document.getElementById("toggle-stage");
+    const stageLabel = document.getElementById("stage-label");
+    const clock = document.getElementById("clock");
+
+    function updateClock() {
+      const now = new Date();
+      clock.textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    let shown = true;
+    function setShown(next) {
+      shown = next;
+      wrap.classList.toggle("hidden", !shown);
+      summonBtn.classList.toggle("visible", !shown);
+      if (shown) setTimeout(() => frame.contentWindow?.focus(), 60);
+    }
+    toggleBtn.addEventListener("click", () => setShown(!shown));
+    summonBtn.addEventListener("click", () => setShown(true));
+
+    document.getElementById("stage").addEventListener("mousedown", (e) => {
+      if (e.target === e.currentTarget && shown) setShown(false);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.altKey && e.code === "Space") {
+        e.preventDefault();
+        setShown(!shown);
+      }
+    });
+
+    const prefersDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
+    let stageTheme = prefersDark() ? "dark" : "light";
+    function applyStage(theme) {
+      stageTheme = theme;
+      document.documentElement.dataset.stage = theme;
+      stageLabel.textContent = theme === "dark" ? "☾ Dark" : "☀ Light";
+    }
+    applyStage(stageTheme);
+    stageBtn.addEventListener("click", () => applyStage(stageTheme === "dark" ? "light" : "dark"));
+  </script>
+</body>
+</html>
