@@ -117,7 +117,7 @@ mod macos_app {
         let initial_size = if prefs.hotkey().is_some() {
             (640, 58)
         } else {
-            (640, 348)
+            (640, 464)
         };
 
         let channel = HostChannel::new();

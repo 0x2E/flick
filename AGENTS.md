@@ -6,6 +6,7 @@ Minimalist, lightweight macOS Spotlight alternative built with NSH (TSX UI) and 
 
 - **Single-bar empty state**: when the launcher input is empty, show only the search bar (no recent list, no footer clutter). Expand dynamically once the user types.
 - **No default global hotkey**: fresh installs start with `hotkey: null`. Whenever no hotkey is configured on launch, open directly on the Settings screen so the user records/picks their own shortcut.
+- **Hidden Dock & Menu Bar by default**: runs as an `LSUIElement` (`ActivationPolicy::Accessory`) so it never appears in the Dock, and hides the menu bar tray icon by default (`showMenuBarIcon: false`, toggleable in Settings via `Tray.set(null)` vs `Tray.set(...)`).
 - **Zero background crawler**: file search queries macOS Spotlight (`mdfind`) on demand instead of maintaining a custom file index.
 - **Base version**: single source of truth is `nsh.json` (`"version"`).
 
@@ -21,8 +22,9 @@ Minimalist, lightweight macOS Spotlight alternative built with NSH (TSX UI) and 
 
 ## Brand Icon Sync
 
-Keep the Flick lightning mark consistent across:
-- `src/components/Icons.tsx` (`PATHS.flick`)
+Keep the ceramic minimalist sheared "F" Flick mark consistent across:
+- `src/components/Icons.tsx` (`PATHS.flick`, `PATHS.flickBadge`, `BrandMark`)
 - `src/assets/tray.svg`
 - `macos/render-icon.swift`
 - `scripts/serve-preview.mjs` (`FAVICON`)
+- `scripts/preview.html`

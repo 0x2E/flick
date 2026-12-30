@@ -17,9 +17,9 @@ const DIST = resolve(root, process.env.DIST || ".nsh/out/Flick");
 const PREVIEW = join(root, "scripts", "preview.html");
 
 const FAVICON = Buffer.from(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
-    '<rect width="64" height="64" rx="16" fill="#1C1C1F"/>' +
-    '<path d="M36 10L16 36h14l-3 18 21-27H34l2-17z" fill="#0A84FF"/>' +
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' +
+    '<rect x="0.75" y="0.75" width="22.5" height="22.5" rx="5.2" fill="#F5F6FA" stroke="#D2D6DF" stroke-width="1.2"/>' +
+    '<path d="M5.95 10.11Q6.2 9.3 7.01 9.04L18.09 5.5Q18.9 5.24 18.65 6.05L18.05 8.08Q17.8 8.89 16.99 9.15L5.91 12.69Q5.1 12.95 5.35 12.14ZM5.95 15.86Q6.2 15.05 7.01 14.79L14.29 12.46Q15.1 12.2 14.85 13.01L14.25 15.04Q14 15.85 13.19 16.11L5.91 18.44Q5.1 18.7 5.35 17.89Z" fill="#23262E"/>' +
     "</svg>",
 );
 

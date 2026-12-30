@@ -8,13 +8,16 @@ import { captureHotkeyFromEvent, formatHotkey, HOTKEY_PRESETS } from "../lib/hot
 export interface SettingsScreenProps {
   hotkey: () => string | null;
   theme: () => ThemePreference;
+  showMenuBarIcon: () => boolean;
   launchAtLogin: () => boolean;
   showLaunchAtLogin: boolean;
   firstRun: () => boolean;
   errorMessage: () => string | null;
   onSetHotkey: (shortcut: string | null) => Promise<boolean>;
   onSetTheme: (theme: ThemePreference) => void;
+  onToggleMenuBarIcon: (next: boolean) => void;
   onToggleLaunchAtLogin: (next: boolean) => void;
+  onQuit?: () => void;
   onDone: () => void;
 }
 
@@ -235,12 +238,27 @@ export function SettingsScreen(props: SettingsScreenProps) {
           </View>
         </View>
 
+        {/* Menu Bar Icon (Dock is always hidden via LSUIElement) */}
+        <View class="flex-row items-center justify-between border-t border-border pt-3.5">
+          <View class="gap-0.5">
+            <Text class="text-sm font-medium text-foreground">Menu Bar Icon</Text>
+            <Text class="text-xs text-muted-foreground">Show Flick in the menu bar (Dock stays hidden)</Text>
+          </View>
+          <Switch
+            testID="show-menu-bar-icon"
+            checked={props.showMenuBarIcon()}
+            onChange={(e) => props.onToggleMenuBarIcon(e.checked)}
+            class="h-6 w-10 rounded-full bg-input p-0.5 checked:bg-primary"
+            thumbClass="size-5 rounded-full bg-card"
+          />
+        </View>
+
         {/* Launch at Login (macOS desktop) */}
         <If when={props.showLaunchAtLogin}>
           <View class="flex-row items-center justify-between border-t border-border pt-3.5">
             <View class="gap-0.5">
               <Text class="text-sm font-medium text-foreground">Launch at Login</Text>
-              <Text class="text-xs text-muted-foreground">Start Flick silently in the menu bar</Text>
+              <Text class="text-xs text-muted-foreground">Start Flick silently in the background</Text>
             </View>
             <Switch
               testID="launch-at-login"
@@ -255,8 +273,20 @@ export function SettingsScreen(props: SettingsScreenProps) {
 
       {/* Footer */}
       <View class="flex-row items-center justify-between border-t border-border bg-muted px-5 py-2.5">
-        <Text class="text-xs text-muted-foreground">Open settings anytime from the menu bar or ⌘,</Text>
-        <Text class="text-xs text-muted-foreground">Esc to close</Text>
+        <Text class="text-xs text-muted-foreground">Reopen Flick.app or press ⌘, for Settings</Text>
+        <View class="flex-row items-center gap-3">
+          <If when={props.onQuit !== undefined}>
+            <Button
+              testID="quit-flick-btn"
+              accessibilityLabel="Quit Flick"
+              onPress={() => props.onQuit?.()}
+              class="rounded px-1.5 py-0.5 active:bg-secondary"
+            >
+              <Text class="text-xs font-medium text-muted-foreground">Quit Flick</Text>
+            </Button>
+          </If>
+          <Text class="text-xs text-muted-foreground">Esc to close</Text>
+        </View>
       </View>
     </View>
   );

@@ -10,11 +10,14 @@ export interface FlickPrefs {
   /** Global shortcut in canonical NSH format ("alt+space"), or null when unset. */
   hotkey: string | null;
   theme: ThemePreference;
+  /** Whether to show Flick in the macOS menu bar (hidden by default; Dock stays hidden). */
+  showMenuBarIcon: boolean;
 }
 
 const DEFAULT_PREFS: FlickPrefs = {
   hotkey: null,
   theme: "system",
+  showMenuBarIcon: false,
 };
 
 const STORAGE_KEY = "flick.prefs.v1";
@@ -41,7 +44,8 @@ function normalizePrefs(raw: Partial<FlickPrefs> | null | undefined): FlickPrefs
   const hotkey = isValidHotkey(raw?.hotkey) ? raw.hotkey.trim().toLowerCase() : null;
   const theme: ThemePreference =
     raw?.theme === "light" || raw?.theme === "dark" || raw?.theme === "system" ? raw.theme : "system";
-  return { hotkey, theme };
+  const showMenuBarIcon = raw?.showMenuBarIcon === true;
+  return { hotkey, theme, showMenuBarIcon };
 }
 
 export async function loadPrefs(): Promise<FlickPrefs> {

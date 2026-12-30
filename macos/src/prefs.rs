@@ -29,6 +29,9 @@ pub struct FlickPrefs {
     /// "system", "light", or "dark".
     #[serde(default = "default_theme")]
     pub theme: String,
+    /// Whether to show a menu bar icon (hidden by default; Dock is always hidden via LSUIElement).
+    #[serde(default)]
+    pub show_menu_bar_icon: bool,
     /// Local frecency counts keyed by canonical app path.
     #[serde(default)]
     pub app_usage: HashMap<String, AppUsage>,
@@ -43,6 +46,7 @@ impl Default for FlickPrefs {
         Self {
             hotkey: None,
             theme: default_theme(),
+            show_menu_bar_icon: false,
             app_usage: HashMap::new(),
         }
     }
@@ -85,6 +89,7 @@ impl PrefsStore {
         json!({
             "hotkey": snap.hotkey,
             "theme": snap.theme,
+            "showMenuBarIcon": snap.show_menu_bar_icon,
         })
     }
 
@@ -121,10 +126,18 @@ impl PrefsStore {
             }
         }
 
+        if let Some(raw_menu_bar) = obj.get("showMenuBarIcon") {
+            let enabled = raw_menu_bar
+                .as_bool()
+                .ok_or_else(|| "showMenuBarIcon must be a boolean".to_owned())?;
+            next.show_menu_bar_icon = enabled;
+        }
+
         persist_atomic(&self.path, &next)?;
         let out = json!({
             "hotkey": next.hotkey,
             "theme": next.theme,
+            "showMenuBarIcon": next.show_menu_bar_icon,
         });
         *guard = next;
         Ok(out)
@@ -207,22 +220,38 @@ mod tests {
         let store = PrefsStore::open(&dir);
         assert_eq!(store.hotkey(), None);
         assert_eq!(store.snapshot().theme, "system");
-        assert_eq!(store.to_public_json(), json!({ "hotkey": null, "theme": "system" }));
+        assert!(!store.snapshot().show_menu_bar_icon);
+        assert_eq!(
+            store.to_public_json(),
+            json!({ "hotkey": null, "theme": "system", "showMenuBarIcon": false })
+        );
 
         let updated = store
-            .update_from_payload(&json!({ "hotkey": "Alt+Space", "theme": "dark" }))
+            .update_from_payload(&json!({
+                "hotkey": "Alt+Space",
+                "theme": "dark",
+                "showMenuBarIcon": true
+            }))
             .unwrap();
-        assert_eq!(updated, json!({ "hotkey": "alt+space", "theme": "dark" }));
+        assert_eq!(
+            updated,
+            json!({ "hotkey": "alt+space", "theme": "dark", "showMenuBarIcon": true })
+        );
 
         let reloaded = PrefsStore::open(&dir);
         assert_eq!(reloaded.hotkey().as_deref(), Some("alt+space"));
         assert_eq!(reloaded.snapshot().theme, "dark");
+        assert!(reloaded.snapshot().show_menu_bar_icon);
 
         let cleared = reloaded
-            .update_from_payload(&json!({ "hotkey": null }))
+            .update_from_payload(&json!({ "hotkey": null, "showMenuBarIcon": false }))
             .unwrap();
-        assert_eq!(cleared, json!({ "hotkey": null, "theme": "dark" }));
+        assert_eq!(
+            cleared,
+            json!({ "hotkey": null, "theme": "dark", "showMenuBarIcon": false })
+        );
         assert_eq!(PrefsStore::open(&dir).hotkey(), None);
+        assert!(!PrefsStore::open(&dir).snapshot().show_menu_bar_icon);
 
         let _ = fs::remove_dir_all(&dir);
     }
@@ -258,6 +287,7 @@ mod tests {
         let store = PrefsStore::open(&dir);
         assert!(store.update_from_payload(&json!({ "theme": "neon" })).is_err());
         assert!(store.update_from_payload(&json!({ "hotkey": 123 })).is_err());
+        assert!(store.update_from_payload(&json!({ "showMenuBarIcon": "yes" })).is_err());
         assert!(store.update_from_payload(&Value::Null).is_err());
         let _ = fs::remove_dir_all(&dir);
     }

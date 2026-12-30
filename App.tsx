@@ -40,7 +40,7 @@ import { SettingsScreen } from "./src/screens/Settings";
 
 const PANEL_WIDTH = 640;
 const BAR_HEIGHT = 58;
-const SETTINGS_HEIGHT = 348;
+const SETTINGS_HEIGHT = 464;
 const MAX_LAUNCHER_HEIGHT = 424;
 
 function Keycap(props: { keys: string; label: string }) {
@@ -70,6 +70,7 @@ function App() {
   const screen = signal<"launcher" | "settings">("settings");
   const hotkey = signal<string | null>(null);
   const theme = signal<ThemePreference>("system");
+  const showMenuBarIcon = signal(false);
   const launchAtLogin = signal(false);
   const hotkeyError = signal<string | null>(null);
 
@@ -218,6 +219,11 @@ function App() {
     void savePrefs({ theme: next }).catch(() => undefined);
   }
 
+  function handleToggleMenuBarIcon(next: boolean) {
+    showMenuBarIcon.set(next);
+    void savePrefs({ showMenuBarIcon: next }).catch(() => undefined);
+  }
+
   function handleToggleLaunchAtLogin(next: boolean) {
     if (!macOS) return;
     void Application.setLaunchAtLogin(next)
@@ -304,6 +310,7 @@ function App() {
     theme.set(prefs.theme);
     setColorScheme(prefs.theme);
     hotkey.set(prefs.hotkey);
+    showMenuBarIcon.set(prefs.showMenuBarIcon);
 
     if (prefs.hotkey) {
       const registered = await syncGlobalShortcut(prefs.hotkey);
@@ -419,6 +426,11 @@ function App() {
     ]);
 
     effect(() => {
+      if (!booted()) return;
+      if (!showMenuBarIcon()) {
+        Tray.set(null);
+        return;
+      }
       const hk = hotkey();
       const login = launchAtLogin();
       Tray.set({
@@ -507,13 +519,16 @@ function App() {
         <SettingsScreen
           hotkey={hotkey}
           theme={theme}
+          showMenuBarIcon={showMenuBarIcon}
           launchAtLogin={launchAtLogin}
           showLaunchAtLogin={macOS}
           firstRun={() => hotkey() === null}
           errorMessage={hotkeyError}
           onSetHotkey={handleSetHotkey}
           onSetTheme={handleSetTheme}
+          onToggleMenuBarIcon={handleToggleMenuBarIcon}
           onToggleLaunchAtLogin={handleToggleLaunchAtLogin}
+          onQuit={macOS ? () => Application.quit() : undefined}
           onDone={() => showLauncher(false)}
         />
       </If>

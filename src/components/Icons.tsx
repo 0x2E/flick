@@ -17,7 +17,9 @@ const PATHS = {
   keyboard:
     "M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z",
   flick:
-    "M13.5 2L5 13.2h5.8L9.5 22 19 10.6h-5.8L13.5 2z",
+    "M4.52 9.61Q4.81 8.65 5.76 8.35L19.6 3.92Q20.56 3.62 20.27 4.58L19.48 7.19Q19.19 8.14 18.24 8.45L4.4 12.87Q3.44 13.18 3.73 12.22ZM4.52 16.74Q4.81 15.78 5.76 15.48L14.89 12.55Q15.84 12.25 15.56 13.21L14.77 15.82Q14.48 16.77 13.53 17.08L4.4 20Q3.44 20.31 3.73 19.35Z",
+  flickBadge:
+    "M5.95 10.11Q6.2 9.3 7.01 9.04L18.09 5.5Q18.9 5.24 18.65 6.05L18.05 8.08Q17.8 8.89 16.99 9.15L5.91 12.69Q5.1 12.95 5.35 12.14ZM5.95 15.86Q6.2 15.05 7.01 14.79L14.29 12.46Q15.1 12.2 14.85 13.01L14.25 15.04Q14 15.85 13.19 16.11L5.91 18.44Q5.1 18.7 5.35 17.89Z",
   check:
     "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
 } as const;
@@ -48,7 +50,7 @@ export function Glyph(props: { name: GlyphName; size?: number; tone?: GlyphTone 
   );
 }
 
-/** Flick brand mark matching macos/render-icon.swift and scripts/serve-preview.mjs. */
+/** Ceramic minimalist Flick brand mark matching macos/render-icon.swift and scripts/serve-preview.mjs. */
 export function BrandMark(props: { size?: number }) {
   const size = () => props.size ?? 28;
   return (
@@ -59,20 +61,24 @@ export function BrandMark(props: { size?: number }) {
         const s = Math.min(box.width, box.height);
         cx.save();
         cx.beginPath();
-        cx.roundRect(0, 0, s, s, s * 0.24);
-        const grad = cx.createLinearGradient(0, 0, s, s);
-        grad.addColorStop(0, "#24262D");
-        grad.addColorStop(1, "#121317");
-        cx.fillStyle = grad;
+        cx.roundRect(0.5, 0.5, s - 1, s - 1, s * 0.23);
+        const bgGrad = cx.createLinearGradient(0, 0, s * 0.3, s);
+        bgGrad.addColorStop(0, "#FFFFFF");
+        bgGrad.addColorStop(0.55, "#F5F6F9");
+        bgGrad.addColorStop(1, "#E4E7EE");
+        cx.fillStyle = bgGrad;
         cx.fill();
-        cx.strokeStyle = "rgba(255,255,255,0.14)";
+        cx.strokeStyle = "rgba(15,23,42,0.14)";
         cx.lineWidth = 1;
         cx.stroke();
 
         const scale = s / 24;
         cx.scale(scale, scale);
-        cx.fillStyle = "#0A84FF";
-        cx.fill(new Path2D(PATHS.flick));
+        const barGrad = cx.createLinearGradient(5, 5, 19, 19);
+        barGrad.addColorStop(0, "#3A3E49");
+        barGrad.addColorStop(1, "#181A20");
+        cx.fillStyle = barGrad;
+        cx.fill(new Path2D(PATHS.flickBadge));
         cx.restore();
       }}
     />

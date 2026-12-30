@@ -6,6 +6,12 @@ test("opens Settings automatically on first launch when no hotkey is configured"
   expect(texts).toContain("Flick Settings");
   expect(texts).toContain("Not set");
   expect(texts).toContain("Skip for now");
+  expect(texts).toContain("Menu Bar Icon");
+  expect(texts).toContain("Show Flick in the menu bar (Dock stays hidden)");
+
+  // Toggle Menu Bar Icon switch without error.
+  await app.press("id:show-menu-bar-icon");
+  expect(app.texts()).toContain("Menu Bar Icon");
 });
 
 test("configuring a hotkey updates badge and enters single-bar empty launcher", async () => {
