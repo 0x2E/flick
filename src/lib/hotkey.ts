@@ -12,7 +12,7 @@ export const HOTKEY_PRESETS: readonly HotkeyPreset[] = [
   { shortcut: "alt+space", label: "⌥ Space", note: "Recommended" },
   { shortcut: "ctrl+space", label: "⌃ Space", note: "Compact" },
   { shortcut: "alt+k", label: "⌥ K", note: "Single hand" },
-  { shortcut: "cmd+space", label: "⌘ Space", note: "Replace Spotlight" },
+  { shortcut: "cmd+space", label: "⌘ Space", note: "Requires disabling Spotlight" },
 ];
 
 const RESERVED_SHORTCUTS = new Set([

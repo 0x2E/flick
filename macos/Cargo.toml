@@ -2,7 +2,7 @@
 name = "flick-macos"
 version = "0.1.0"
 edition = "2024"
-description = "Minimalist macOS AppKit host for Flick (embeds NSH TSX + Spotlight file search)"
+description = "Minimalist macOS AppKit host for Flick launcher (embeds NSH TSX + on-demand mdfind file search)"
 
 [[bin]]
 name = "flick"

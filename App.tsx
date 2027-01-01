@@ -1,4 +1,4 @@
-// Flick — Minimalist, lightweight macOS Spotlight alternative built with NSH.
+// Flick — A minimalist macOS launcher for apps, files, and quick math, built with NSH.
 // Rules:
 // - Empty launcher shows ONLY a single search bar (no recent list, no footer clutter).
 // - Default global hotkey is unset; first launch / unset hotkey opens Settings automatically.
