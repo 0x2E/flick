@@ -1,6 +1,6 @@
 # Flick
 
-Minimalist, lightweight macOS Spotlight alternative built with [NSH](https://github.com/longbridge/nsh).
+A minimalist macOS launcher for apps, files, and quick math, built with [NSH](https://github.com/longbridge/nsh).
 
 ## Features
 

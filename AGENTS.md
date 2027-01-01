@@ -1,9 +1,10 @@
 # Flick Agent Instructions
 
-Minimalist, lightweight macOS Spotlight alternative built with NSH (TSX UI) and a thin Rust macOS AppKit host (`macos/`).
+A minimalist macOS launcher for apps, files, and quick math, built with NSH (TSX UI) and a thin Rust macOS AppKit host (`macos/`).
 
 ## Product Invariants
 
+- **Launcher first, restrained utilities**: Flick is a minimalist macOS launcher centered on instant app launching, not a full Spotlight/Raycast replacement. Built-in utilities (inline calculator, on-demand file search) must remain lightweight, unobtrusive, and zero-overhead.
 - **Single-bar empty state**: when the launcher input is empty, show only the search bar (no recent list, no footer clutter). Expand dynamically once the user types.
 - **No default global hotkey**: fresh installs start with `hotkey: null`. Whenever no hotkey is configured on launch, open directly on the Settings screen so the user records/picks their own shortcut.
 - **Hidden Dock & Menu Bar by default**: runs as an `LSUIElement` (`ActivationPolicy::Accessory`) so it never appears in the Dock, and hides the menu bar tray icon by default (`showMenuBarIcon: false`, toggleable in Settings via `Tray.set(null)` vs `Tray.set(...)`).
